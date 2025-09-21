@@ -89,15 +89,15 @@ class PokemonProvider with ChangeNotifier {
 
   /// Busca detalhes de um Pokémon específico
   Future<PokemonDetails?> fetchPokemonDetails(String url) async {
-    final response = await PokemonService.fetchPokemonDetails(url);
-    
-    if (response.success) {
-      return response.pokemonDetails;
-    } else {
-      _setError(response.errorMessage ?? 'Erro ao carregar detalhes');
-      return null;
-    }
+  final response = await PokemonService.fetchPokemonDetails(url);
+  
+  if (response.success) {
+    return response.pokemonDetails;
+  } else {
+    // Lança exceção em vez de definir erro no provider
+    throw Exception(response.errorMessage ?? 'Erro ao carregar detalhes');
   }
+}
 
   /// Atualiza a query de busca e executa busca na API se necessário
   Future<void> updateSearchQuery(String query) async {

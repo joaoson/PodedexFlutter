@@ -175,32 +175,37 @@ Widget _buildPokemonListTab(PokemonProvider provider) {
 
   Widget _buildErrorState(PokemonProvider provider) {
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(
-            Icons.error_outline,
-            size: 64,
-            color: AppColors.error,
-          ),
-          const SizedBox(height: AppDimensions.paddingMedium),
-          Text(
-            provider.errorMessage,
-            style: AppTextStyles.subtitle1,
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: AppDimensions.paddingMedium),
-          ElevatedButton(
-            onPressed: () {
-              provider.refreshPokemonList();
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppDimensions.paddingLarge + 8,
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.error_outline,
+              size: 64,
+              color: AppColors.error,
             ),
-            child: const Text(AppStrings.tryAgain),
-          ),
-        ],
+            const SizedBox(height: AppDimensions.paddingMedium),
+            Text(
+              provider.errorMessage,
+              style: AppTextStyles.subtitle1,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppDimensions.paddingMedium),
+            ElevatedButton(
+              onPressed: () {
+                provider.refreshPokemonList();
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+              ),
+              child: const Text(AppStrings.tryAgain),
+            ),
+          ],
+        ),
       ),
     );
   }

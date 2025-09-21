@@ -24,35 +24,231 @@ class PokemonGrid extends StatelessWidget {
       return _buildEmptyState();
     }
 
-    return Column(
-      children: [
-        Expanded(
-          child: GridView.builder(
-            padding: const EdgeInsets.all(AppDimensions.paddingMedium),
-            gridDelegate: _getResponsiveGridDelegate(context),
-            itemCount: pokemonList.length + (isLoading ? _getLoadingItemsCount(context) : 0),
-            itemBuilder: (context, index) {
-              if (index >= pokemonList.length) {
-                return _buildLoadingCard();
-              }
-              
-              return PokemonCard(pokemon: pokemonList[index]);
-            },
+    return RefreshIndicator(
+      onRefresh: () => _handleRefresh(context),
+      color: AppColors.primary,
+      child: Column(
+        children: [
+          Expanded(
+            child: GridView.builder(
+              padding: const EdgeInsets.all(AppDimensions.paddingMedium),
+              gridDelegate: _getResponsiveGridDelegate(context),
+              itemCount: pokemonList.length + (isLoading ? _getLoadingItemsCount(context) : 0),
+              itemBuilder: (context, index) {
+                if (index >= pokemonList.length) {
+                  return _buildLoadingCard();
+                }
+                
+                return PokemonCard(pokemon: pokemonList[index]);
+              },
+            ),
+          ),
+          
+          // Área inferior para botões e indicadores
+          _buildBottomArea(context),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBottomArea(BuildContext context) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 300),
+      height: _shouldShowBottomArea() ? 80 : 0,
+      child: Column(
+        children: [
+          // Botão "Carregar Mais"
+          if (_shouldShowLoadMoreButton())
+            _buildLoadMoreButton(),
+          
+          // Indicador de carregamento
+          if (isLoading && pokemonList.isNotEmpty)
+            const Padding(
+              padding: EdgeInsets.all(AppDimensions.paddingMedium),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                  SizedBox(width: 12),
+                  Text(
+                    'Carregando mais Pokémon...',
+                    style: TextStyle(
+                      color: Colors.grey,
+                      fontSize: 14,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  bool _shouldShowBottomArea() {
+    return _shouldShowLoadMoreButton() || (isLoading && pokemonList.isNotEmpty);
+  }
+
+  bool _shouldShowLoadMoreButton() {
+    return !isLoading && hasMore && pokemonList.isNotEmpty && onLoadMore != null;
+  }
+
+  Widget _buildEmptyState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppDimensions.paddingLarge + 8,
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 80,
+              height: 80,
+              decoration: BoxDecoration(
+                color: Colors.grey.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(40),
+              ),
+              child: const Icon(
+                Icons.search_off,
+                size: 40,
+                color: Colors.grey,
+              ),
+            ),
+            const SizedBox(height: AppDimensions.paddingMedium),
+            const Text(
+              AppStrings.noResults,
+              style: AppTextStyles.subtitle1,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Tente buscar por outro nome ou ID',
+              style: TextStyle(
+                color: Colors.grey[500],
+                fontSize: 14,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLoadingCard() {
+    return Container(
+      margin: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: Colors.grey[200],
+        borderRadius: BorderRadius.circular(AppDimensions.borderRadiusMedium),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          // Skeleton para imagem
+          Container(
+            width: 60,
+            height: 60,
+            decoration: BoxDecoration(
+              color: Colors.grey[300],
+              borderRadius: BorderRadius.circular(30),
+            ),
+          ),
+          const SizedBox(height: 12),
+          // Skeleton para nome
+          Container(
+            width: 80,
+            height: 12,
+            decoration: BoxDecoration(
+              color: Colors.grey[300],
+              borderRadius: BorderRadius.circular(6),
+            ),
+          ),
+          const SizedBox(height: 4),
+          // Skeleton para ID
+          Container(
+            width: 40,
+            height: 8,
+            decoration: BoxDecoration(
+              color: Colors.grey[300],
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLoadMoreButton() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppDimensions.paddingMedium,
+        vertical: 8,
+      ),
+      child: SizedBox(
+        width: double.infinity,
+        child: ElevatedButton.icon(
+          onPressed: () => _handleLoadMore(),
+          icon: const Icon(Icons.add, size: 18),
+          label: const Text(
+            AppStrings.loadMore,
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.primary,
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppDimensions.borderRadiusMedium),
+            ),
+            elevation: 2,
           ),
         ),
-        
-        // Botão "Carregar Mais"
-        if (!isLoading && hasMore && pokemonList.isNotEmpty)
-          _buildLoadMoreButton(),
-        
-        // Indicador de carregamento
-        if (isLoading && pokemonList.isNotEmpty)
-          const Padding(
-            padding: EdgeInsets.all(AppDimensions.paddingMedium),
-            child: CircularProgressIndicator(),
-          ),
-      ],
+      ),
     );
+  }
+
+  // Métodos de ação com tratamento de erro
+  Future<void> _handleRefresh(BuildContext context) async {
+    try {
+      // A implementação real seria chamada no provider da tela pai
+      // Aqui apenas mostramos feedback visual
+      await Future.delayed(const Duration(milliseconds: 500));
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Erro ao atualizar. Tente novamente.'),
+            backgroundColor: Colors.red,
+            action: SnackBarAction(
+              label: 'OK',
+              textColor: Colors.white,
+              onPressed: () {},
+            ),
+          ),
+        );
+      }
+    }
+  }
+
+  void _handleLoadMore() {
+    try {
+      if (onLoadMore != null) {
+        onLoadMore!();
+      }
+    } catch (e) {
+      // O erro será tratado no provider, mas podemos adicionar feedback adicional se necessário
+      debugPrint('Erro ao carregar mais Pokémon: $e');
+    }
   }
 
   /// Calcula o grid delegate baseado no tamanho da tela e plataforma
@@ -143,65 +339,5 @@ class PokemonGrid extends StatelessWidget {
         return screenWidth > 500 ? 3 : 2;
       }
     }
-  }
-
-  Widget _buildEmptyState() {
-    return const Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.search_off,
-            size: 64,
-            color: Colors.grey,
-          ),
-          SizedBox(height: AppDimensions.paddingMedium),
-          Text(
-            AppStrings.noResults,
-            style: AppTextStyles.subtitle1,
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildLoadingCard() {
-    return Container(
-      margin: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: Colors.grey[300],
-        borderRadius: BorderRadius.circular(AppDimensions.borderRadiusMedium),
-      ),
-      child: const Center(
-        child: CircularProgressIndicator(
-          strokeWidth: 2,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildLoadMoreButton() {
-    return Padding(
-      padding: const EdgeInsets.all(AppDimensions.paddingMedium),
-      child: SizedBox(
-        width: double.infinity,
-        child: ElevatedButton(
-          onPressed: onLoadMore,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.primary,
-            foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(vertical: AppDimensions.paddingMedium),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppDimensions.borderRadiusMedium),
-            ),
-          ),
-          child: const Text(
-            AppStrings.loadMore,
-            style: AppTextStyles.subtitle1,
-          ),
-        ),
-      ),
-    );
   }
 }

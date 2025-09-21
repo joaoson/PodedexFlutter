@@ -5,6 +5,7 @@ import '../models/pokemon_details.dart';
 
 class PokemonService {
   static const String baseUrl = 'https://pokeapi.co/api/v2';
+  static const Duration timeoutDuration = Duration(seconds: 10);
   
   /// Busca uma lista de Pokémon com paginação
   static Future<PokemonListResponse> fetchPokemonList(String url) async {
@@ -12,7 +13,7 @@ class PokemonService {
       final response = await http.get(
         Uri.parse(url),
         headers: {'Content-Type': 'application/json'},
-      );
+      ).timeout(timeoutDuration);
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
@@ -31,7 +32,7 @@ class PokemonService {
           pokemonList: [],
           nextUrl: null,
           success: false,
-          errorMessage: 'Erro HTTP: ${response.statusCode}',
+          errorMessage: _getHttpErrorMessage(response.statusCode),
         );
       }
     } catch (e) {
@@ -39,7 +40,7 @@ class PokemonService {
         pokemonList: [],
         nextUrl: null,
         success: false,
-        errorMessage: 'Erro ao carregar Pokémon: $e',
+        errorMessage: _getNetworkErrorMessage(e),
       );
     }
   }
@@ -50,7 +51,7 @@ class PokemonService {
       final response = await http.get(
         Uri.parse(url),
         headers: {'Content-Type': 'application/json'},
-      );
+      ).timeout(timeoutDuration);
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
@@ -64,14 +65,14 @@ class PokemonService {
         return PokemonDetailsResponse(
           pokemonDetails: null,
           success: false,
-          errorMessage: 'Erro HTTP: ${response.statusCode}',
+          errorMessage: _getHttpErrorMessage(response.statusCode),
         );
       }
     } catch (e) {
       return PokemonDetailsResponse(
         pokemonDetails: null,
         success: false,
-        errorMessage: 'Erro ao carregar detalhes: $e',
+        errorMessage: _getNetworkErrorMessage(e),
       );
     }
   }
@@ -85,7 +86,7 @@ class PokemonService {
       return PokemonDetailsResponse(
         pokemonDetails: null,
         success: false,
-        errorMessage: 'Pokémon não encontrado: $e',
+        errorMessage: 'Pokémon "$query" não foi encontrado',
       );
     }
   }
@@ -114,6 +115,75 @@ class PokemonService {
     }
     
     return results;
+  }
+
+  /// Converte erros técnicos de rede em mensagens amigáveis
+  static String _getNetworkErrorMessage(dynamic error) {
+    final errorString = error.toString().toLowerCase();
+    
+    // Erro de conexão/internet
+    if (errorString.contains('socketexception') || 
+        errorString.contains('failed host lookup') ||
+        errorString.contains('network is unreachable')) {
+      return 'Sem conexão com a internet. Verifique sua conexão e tente novamente.';
+    }
+    
+    // Timeout
+    if (errorString.contains('timeout') || 
+        errorString.contains('timedout') ||
+        errorString.contains('timeoutexception')) {
+      return 'A conexão está muito lenta. Tente novamente em alguns instantes.';
+    }
+    
+    // Erro de certificado SSL/TLS
+    if (errorString.contains('certificate') || 
+        errorString.contains('handshake') ||
+        errorString.contains('tls')) {
+      return 'Erro de segurança na conexão. Verifique a data e hora do dispositivo.';
+    }
+    
+    // Erro de formato de dados
+    if (errorString.contains('formatexception') || 
+        errorString.contains('json') ||
+        errorString.contains('unexpected')) {
+      return 'Os dados recebidos estão em formato incorreto. Tente novamente.';
+    }
+    
+    // Cliente cancelou a requisição
+    if (errorString.contains('clientexception')) {
+      return 'Erro de conexão. Verifique sua internet e tente novamente.';
+    }
+    
+    // Erro genérico
+    return 'Erro de conexão. Verifique sua internet e tente novamente.';
+  }
+
+  /// Converte códigos de status HTTP em mensagens amigáveis
+  static String _getHttpErrorMessage(int statusCode) {
+    switch (statusCode) {
+      case 400:
+        return 'Solicitação inválida. Tente novamente.';
+      case 401:
+        return 'Acesso não autorizado ao servidor.';
+      case 403:
+        return 'Acesso negado pelo servidor.';
+      case 404:
+        return 'Pokémon não encontrado.';
+      case 408:
+        return 'Tempo limite da solicitação esgotado. Tente novamente.';
+      case 429:
+        return 'Muitas solicitações. Aguarde um momento e tente novamente.';
+      case 500:
+        return 'Erro interno do servidor. Tente novamente em alguns minutos.';
+      case 502:
+        return 'Servidor temporariamente indisponível. Tente novamente.';
+      case 503:
+        return 'Serviço em manutenção. Tente novamente mais tarde.';
+      case 504:
+        return 'Tempo limite do servidor esgotado. Tente novamente.';
+      default:
+        return 'Erro do servidor (código $statusCode). Tente novamente.';
+    }
   }
 }
 

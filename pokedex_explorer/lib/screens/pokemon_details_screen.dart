@@ -30,6 +30,13 @@ class _PokemonDetailsScreenState extends State<PokemonDetailsScreen> {
   }
 
   Future<void> _loadPokemonDetails() async {
+    if (!mounted) return;
+    
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
     final provider = Provider.of<PokemonProvider>(context, listen: false);
     
     try {
@@ -43,7 +50,10 @@ class _PokemonDetailsScreenState extends State<PokemonDetailsScreen> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _errorMessage = 'Erro ao carregar detalhes: $e';
+          // A mensagem de erro já vem tratada do PokemonService
+          _errorMessage = e.toString().contains('Exception:') 
+              ? e.toString().split('Exception: ').last
+              : e.toString();
           _isLoading = false;
         });
       }
@@ -61,7 +71,7 @@ class _PokemonDetailsScreenState extends State<PokemonDetailsScreen> {
           ),
         ],
       ),
-      floatingActionButton: _buildFavoriteButton(),
+      floatingActionButton: _pokemonDetails != null ? _buildFavoriteButton() : null,
     );
   }
 
@@ -93,10 +103,26 @@ class _PokemonDetailsScreenState extends State<PokemonDetailsScreen> {
             child: Hero(
               tag: 'pokemon_${widget.pokemon.id}',
               child: Image.network(
-              widget.pokemon.imageUrl,
+                widget.pokemon.imageUrl,
                 height: AppDimensions.pokemonDetailImageSize,
                 width: AppDimensions.pokemonDetailImageSize,
                 fit: BoxFit.contain,
+                loadingBuilder: (context, child, loadingProgress) {
+                  if (loadingProgress == null) return child;
+                  return Container(
+                    height: AppDimensions.pokemonDetailImageSize,
+                    width: AppDimensions.pokemonDetailImageSize,
+                    alignment: Alignment.center,
+                    child: CircularProgressIndicator(
+                      value: loadingProgress.expectedTotalBytes != null
+                          ? loadingProgress.cumulativeBytesLoaded /
+                              loadingProgress.expectedTotalBytes!
+                          : null,
+                      color: Colors.white,
+                      strokeWidth: 3,
+                    ),
+                  );
+                },
                 errorBuilder: (context, error, stackTrace) {
                   return Container(
                     height: AppDimensions.pokemonDetailImageSize,
@@ -122,46 +148,11 @@ class _PokemonDetailsScreenState extends State<PokemonDetailsScreen> {
 
   Widget _buildBody() {
     if (_isLoading) {
-      return const SizedBox(
-        height: 400,
-        child: Center(
-          child: CircularProgressIndicator(color: AppColors.primary),
-        ),
-      );
+      return _buildLoadingState();
     }
 
     if (_errorMessage != null) {
-      return Container(
-        height: 400,
-        padding: const EdgeInsets.all(AppDimensions.paddingLarge),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(
-              Icons.error_outline,
-              size: 64,
-              color: AppColors.error,
-            ),
-            const SizedBox(height: AppDimensions.paddingMedium),
-            Text(
-              _errorMessage!,
-              style: AppTextStyles.subtitle1,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: AppDimensions.paddingMedium),
-            ElevatedButton(
-              onPressed: () {
-                setState(() {
-                  _isLoading = true;
-                  _errorMessage = null;
-                });
-                _loadPokemonDetails();
-              },
-              child: const Text(AppStrings.tryAgain),
-            ),
-          ],
-        ),
-      );
+      return _buildErrorState();
     }
 
     if (_pokemonDetails == null) {
@@ -184,6 +175,164 @@ class _PokemonDetailsScreenState extends State<PokemonDetailsScreen> {
         ],
       ),
     );
+  }
+
+  Widget _buildLoadingState() {
+    return Container(
+      height: 500,
+      padding: const EdgeInsets.all(AppDimensions.paddingLarge),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 80,
+            height: 80,
+            decoration: BoxDecoration(
+              color: AppColors.primary.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(40),
+            ),
+            child: const Center(
+              child: CircularProgressIndicator(
+                color: AppColors.primary,
+                strokeWidth: 3,
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+          const Text(
+            'Carregando detalhes...',
+            style: AppTextStyles.subtitle1,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Buscando informações completas do ${widget.pokemon.name.capitalize()}',
+            style: TextStyle(
+              color: Colors.grey[600],
+              fontSize: 14,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildErrorState() {
+    return Container(
+      height: 500,
+      padding: const EdgeInsets.all(AppDimensions.paddingLarge),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 80,
+            height: 80,
+            decoration: BoxDecoration(
+              color: Colors.red.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(40),
+            ),
+            child: Icon(
+              _getErrorIcon(),
+              size: 40,
+              color: Colors.red,
+            ),
+          ),
+          const SizedBox(height: 24),
+          Text(
+            'Não foi possível carregar os detalhes',
+            style: AppTextStyles.subtitle1.copyWith(
+              color: Colors.red[700],
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            _errorMessage!,
+            style: TextStyle(
+              color: Colors.grey[600],
+              fontSize: 14,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 24),
+          
+          // Botões de ação
+          Column(
+            children: [
+              ElevatedButton.icon(
+                onPressed: _loadPokemonDetails,
+                icon: const Icon(Icons.refresh, size: 18),
+                label: const Text(AppStrings.tryAgain),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 12,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppDimensions.borderRadiusMedium),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextButton.icon(
+                onPressed: () => Navigator.of(context).pop(),
+                icon: const Icon(Icons.arrow_back, size: 18),
+                label: const Text('Voltar à lista'),
+                style: TextButton.styleFrom(
+                  foregroundColor: Colors.grey[700],
+                ),
+              ),
+            ],
+          ),
+          
+          // Detalhes técnicos (colapsável)
+          const SizedBox(height: 16),
+          ExpansionTile(
+            title: const Text(
+              'Detalhes técnicos',
+              style: TextStyle(fontSize: 14),
+            ),
+            children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                margin: const EdgeInsets.symmetric(horizontal: 16),
+                decoration: BoxDecoration(
+                  color: Colors.grey[100],
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  _errorMessage ?? 'Erro desconhecido',
+                  style: TextStyle(
+                    color: Colors.grey[600],
+                    fontFamily: 'monospace',
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  IconData _getErrorIcon() {
+    if (_errorMessage == null) return Icons.error_outline;
+    
+    final error = _errorMessage!.toLowerCase();
+    if (error.contains('internet') || error.contains('conexão')) {
+      return Icons.wifi_off;
+    } else if (error.contains('lenta') || error.contains('timeout')) {
+      return Icons.hourglass_disabled;
+    } else if (error.contains('servidor')) {
+      return Icons.dns;
+    } else if (error.contains('encontrado')) {
+      return Icons.search_off;
+    }
+    return Icons.error_outline;
   }
 
   Widget _buildBasicInfo() {
