@@ -139,13 +139,11 @@ class MusicControlWidget extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Chill & Relaxing Pokémon Music',
+                        _ScrollingText(
+                          text: 'Chill & Relaxing Pokémon Music',
                           style: AppTextStyles.body1.copyWith(
                             fontWeight: FontWeight.w500,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                         ),
                         Text(
                           audioProvider.isPlaying ? 'Playing' : 'Paused',
@@ -202,6 +200,141 @@ class MusicControlWidget extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+
+// Fixed _ScrollingText widget - No more Row overflow issues
+class _ScrollingText extends StatefulWidget {
+  final String text;
+  final TextStyle style;
+  
+  const _ScrollingText({
+    required this.text,
+    required this.style,
+  });
+
+  @override
+  State<_ScrollingText> createState() => _ScrollingTextState();
+}
+
+class _ScrollingTextState extends State<_ScrollingText>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _animation;
+  bool _needsScrolling = false;
+  double _textWidth = 0;
+  double _containerWidth = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      duration: const Duration(seconds: 10),
+      vsync: this,
+    );
+
+    _animation = Tween<double>(
+      begin: 0.0,
+      end: 1.0,
+    ).animate(CurvedAnimation(
+      parent: _controller,
+      curve: Curves.linear,
+    ));
+  }
+
+  void _measureAndStartScrolling() {
+    final TextPainter textPainter = TextPainter(
+      text: TextSpan(text: widget.text, style: widget.style),
+      maxLines: 1,
+      textDirection: TextDirection.ltr,
+    );
+    
+    textPainter.layout();
+    _textWidth = textPainter.size.width;
+    
+    if (_textWidth > _containerWidth && mounted) {
+      setState(() {
+        _needsScrolling = true;
+      });
+      _controller.repeat();
+    } else if (mounted) {
+      setState(() {
+        _needsScrolling = false;
+      });
+      _controller.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        _containerWidth = constraints.maxWidth;
+        
+        // Measure text on next frame if needed
+        if (_textWidth == 0) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            _measureAndStartScrolling();
+          });
+        }
+        
+        if (!_needsScrolling) {
+          return Text(
+            widget.text,
+            style: widget.style,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          );
+        }
+
+        return SizedBox(
+          width: constraints.maxWidth,
+          height: widget.style.fontSize! * (widget.style.height ?? 1.2),
+          child: ClipRect(
+            child: AnimatedBuilder(
+              animation: _animation,
+              builder: (context, child) {
+                // Calculate scroll distance: text width + some padding
+                final scrollDistance = _textWidth + 60;
+                final offset = _animation.value * scrollDistance;
+                
+                return Stack(
+                  children: [
+                    // First instance of text
+                    Positioned(
+                      left: -offset,
+                      top: 0,
+                      child: Text(
+                        widget.text,
+                        style: widget.style,
+                        maxLines: 1,
+                      ),
+                    ),
+                    // Second instance for seamless loop
+                    Positioned(
+                      left: scrollDistance - offset,
+                      top: 0,
+                      child: Text(
+                        widget.text,
+                        style: widget.style,
+                        maxLines: 1,
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        );
+      },
     );
   }
 }
