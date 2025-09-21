@@ -1,0 +1,38 @@
+name: pokedex_explorer
+description: Um aplicativo Flutter que consome a PokéAPI para criar um catálogo interativo de Pokémon.
+
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  
+  # Gerenciamento de estado
+  provider: ^6.1.1
+  
+  # Requisições HTTP
+  http: ^1.1.0
+  
+  # Audio player
+  audioplayers: ^5.2.1
+  
+  # Ícones
+  cupertino_icons: ^1.0.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  
+  flutter_lints: ^3.0.1
+
+flutter:
+  uses-material-design: true
+
+  # Assets de audio
+  assets:
+    - assets/audio/
