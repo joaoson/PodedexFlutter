@@ -6,10 +6,14 @@ import '../models/pokemon_details.dart';
 class PokemonService {
   static const String baseUrl = 'https://pokeapi.co/api/v2';
   static const Duration timeoutDuration = Duration(seconds: 10);
+  static const Duration loadingDelay = Duration(seconds: 4); // Added delay for loading indicator
   
   /// Busca uma lista de Pokémon com paginação
   static Future<PokemonListResponse> fetchPokemonList(String url) async {
     try {
+      // Add delay to show loading indicator
+      await Future.delayed(loadingDelay);
+      
       final response = await http.get(
         Uri.parse(url),
         headers: {'Content-Type': 'application/json'},
@@ -48,6 +52,9 @@ class PokemonService {
   /// Busca detalhes de um Pokémon específico
   static Future<PokemonDetailsResponse> fetchPokemonDetails(String url) async {
     try {
+      // Add delay to show loading indicator
+      await Future.delayed(loadingDelay);
+      
       final response = await http.get(
         Uri.parse(url),
         headers: {'Content-Type': 'application/json'},
@@ -95,8 +102,16 @@ class PokemonService {
   static Future<List<Pokemon>> searchMultiplePokemon(List<String> names) async {
     final List<Pokemon> results = [];
     
+    // Add delay for the first request to show loading indicator
+    bool isFirst = true;
+    
     for (final name in names) {
       try {
+        if (isFirst) {
+          await Future.delayed(loadingDelay);
+          isFirst = false;
+        }
+        
         final response = await searchPokemon(name);
         if (response.success && response.pokemonDetails != null) {
           final pokemonDetails = response.pokemonDetails!;
