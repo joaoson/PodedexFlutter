@@ -193,7 +193,7 @@ A tela principal oferece um **TextField** para digitar nome ou número de um Pok
 
 ---
 
-## 🔴 RF07 — Feedback de UI (Loading e Erro Amigável)
+## 🔴 RF07 — Feedback de UI
 Durante as requisições — no carregamento inicial, no “Carregar Mais” e na busca — exibimos **CircularProgressIndicator**. Em falhas de comunicação ou resposta da API, mostramos **mensagens de erro amigáveis** em português, indicando como proceder (por exemplo, verificar a internet ou tentar novamente mais tarde). No serviço de API, os erros são analisados e traduzidos para textos claros (conexão, timeout etc).
 
 ```dart
@@ -210,37 +210,31 @@ if (isLoading && pokemonList.isNotEmpty)
       return 'Sem conexão com a internet. Verifique sua conexão e tente novamente.';
     }
     
-    // Timeout
     if (errorString.contains('timeout') || 
         errorString.contains('timedout') ||
         errorString.contains('timeoutexception')) {
       return 'A conexão está muito lenta. Tente novamente em alguns instantes.';
     }
     
-    // Erro de certificado SSL/TLS
     if (errorString.contains('certificate') || 
         errorString.contains('handshake') ||
         errorString.contains('tls')) {
       return 'Erro de segurança na conexão. Verifique a data e hora do dispositivo.';
     }
     
-    // Erro de formato de dados
     if (errorString.contains('formatexception') || 
         errorString.contains('json') ||
         errorString.contains('unexpected')) {
       return 'Os dados recebidos estão em formato incorreto. Tente novamente.';
     }
     
-    // Cliente cancelou a requisição
     if (errorString.contains('clientexception')) {
       return 'Erro de conexão. Verifique sua internet e tente novamente.';
     }
     
-    // Erro genérico
     return 'Erro de conexão. Verifique sua internet e tente novamente.';
   }
 
-  /// Converte códigos de status HTTP em mensagens amigáveis
   static String _getHttpErrorMessage(int statusCode) {
     switch (statusCode) {
       case 400:
